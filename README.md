@@ -20,8 +20,20 @@ Every check ticks one of your three boxes. Tick all three and the game is over.
 - **Friend online**: create an invite link and send it. The two browsers connect
   directly to each other (WebRTC), so there is no game server.
 - **Copy link** captures the current position in a URL you can send to anyone.
-- Drag-and-drop or tap-tap moves, legal-move hints, undo, board flip, sound,
+- Drag-and-drop, tap-tap, or **game controller** (Web Gamepad API) moves, legal-move hints, undo, board flip, sound,
   and your game is still there after a reload.
+
+## Controller controls
+
+Plug in or pair any standard gamepad to move a board cursor automatically (hidden again as soon as you touch or click):
+
+- **D-Pad / Left Stick:** Move board cursor (or navigate dialogs and promotion choices)
+- **A:** Select piece / move to cursor square / confirm active dialog or promotion button
+- **B:** Deselect piece / cancel promotion / close modal
+- **LB / RB:** Cycle legal destination squares for the selected piece (or cycle playable pieces when none is selected)
+- **Y:** Undo last move
+- **X:** Flip board
+- **Start:** Open New Game / confirm active modal action
 
 ## The rules
 
@@ -62,6 +74,7 @@ The repository root *is* the site. In the repo go to **Settings → Pages**, set
 | `js/ai.js` | Search (alpha-beta, transposition table, check-aware quiescence) and evaluation |
 | `js/ai-worker.js` | Runs the AI off the main thread so the board never freezes |
 | `js/net.js` | Peer-to-peer link for online games |
+| `js/gamepad.js` | Web Gamepad API polling, repeat timing, and board-cursor helpers |
 | `js/main.js` | Board, input, game flow |
 
 A note on "no server" for online play: once connected, moves travel straight between

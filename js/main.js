@@ -6,6 +6,9 @@ import {
 import { LEVELS } from './ai.js';
 import { Link } from './net.js';
 import { Sound } from './sound.js';
+import {
+  GamepadController, stepSquare, sortSquaresVisual, cycleSquare,
+} from './gamepad.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => {
@@ -36,6 +39,11 @@ const game = {
   targets: [],
   thinking: false,
   reviewing: false, // result stamp dismissed
+};
+
+const gp = {
+  active: false,
+  cursor: 0x14, // e2
 };
 
 const sound = new Sound();
@@ -294,8 +302,9 @@ function statusText() {
 
 function render() {
   for (const [sq, node] of squareEls) {
-    node.classList.remove('last', 'sel', 'check', 'dot', 'ring');
+    node.classList.remove('last', 'sel', 'check', 'dot', 'ring', 'gp-cursor');
     if (sq === game.selected) node.classList.add('sel');
+    if (gp.active && sq === gp.cursor) node.classList.add('gp-cursor');
   }
   if (game.moves.length) {
     const last = game.moves[game.moves.length - 1];
@@ -435,6 +444,7 @@ function askPromotion(options) {
   }
   dom.promo.append(tray);
   dom.promo.hidden = false;
+  if (gp.active) tray.querySelector('.piece-btn')?.focus();
   render();
 }
 
@@ -575,6 +585,7 @@ function startGame({ variant = game.variant, mode, me = WHITE, level = game.leve
     game.flipped = wantFlip;
     buildSquares();
   }
+  gp.cursor = game.flipped ? 0x64 : 0x14;
   dom.stamp.hidden = true;
   syncPieces(false);
   render();
@@ -1050,6 +1061,201 @@ document.addEventListener('keydown', (e) => {
   else if (e.key === 'n') openNewGame();
 });
 
+// --- Gamepad controller ----------------------------------------------------
+
+let gpAudioUnlocked = false;
+function unlockAudioForGamepad() {
+  if (gpAudioUnlocked || !sound.enabled) return;
+  gpAudioUnlocked = true;
+  try {
+    sound.context();
+  } catch {
+    // Browser may still require another gesture; ignore safely.
+  }
+}
+
+document.addEventListener('pointerdown', () => {
+  if (!gp.active) return;
+  gp.active = false;
+  for (const node of squareEls.values()) node.classList.remove('gp-cursor');
+}, true);
+
+function stepFocus(list, dir) {
+  if (!list.length) return null;
+  const idx = list.indexOf(document.activeElement);
+  const next = idx < 0
+    ? (dir < 0 ? list[list.length - 1] : list[0])
+    : list[(idx + dir + list.length) % list.length];
+  next.focus();
+  return next;
+}
+
+function handleGamepadPromo(action) {
+  const tray = dom.promo.querySelector('.promo-tray');
+  const buttons = [...dom.promo.querySelectorAll('.piece-btn')];
+  if (!buttons.length) return;
+  const ordered = tray && tray.classList.contains('from-bottom') ? buttons.slice().reverse() : buttons;
+  if (action.type === 'b') {
+    dom.promo.hidden = true;
+    clearSelection();
+    syncPieces(true);
+    render();
+    return;
+  }
+  if (action.type === 'a' || action.type === 'start') {
+    const active = buttons.includes(document.activeElement) ? document.activeElement : buttons[0];
+    active.click();
+    return;
+  }
+  if (action.type === 'move' || action.type === 'lb' || action.type === 'rb') {
+    const dir = action.type === 'lb' ? -1 : action.type === 'rb' ? 1 : (action.dy || action.dx);
+    if (dir) stepFocus(ordered, dir > 0 ? 1 : -1);
+  }
+}
+
+function handleGamepadDialog(dialog, action) {
+  if (action.type === 'b') {
+    dialog.close();
+    return;
+  }
+  if (action.type === 'start') {
+    const primary = [...dialog.querySelectorAll('.btn.primary, button[type="submit"]')]
+      .find((n) => !n.disabled && !n.closest('[hidden]'));
+    if (primary) primary.click();
+    return;
+  }
+  const focusables = [...dialog.querySelectorAll('input[type="radio"], button:not([data-close])')]
+    .filter((n) => !n.disabled && !n.closest('[hidden]'));
+  if (!focusables.length) return;
+  if (action.type === 'move' || action.type === 'lb' || action.type === 'rb') {
+    const dir = action.type === 'lb' ? -1 : action.type === 'rb' ? 1 : (action.dy || action.dx);
+    if (!dir) return;
+    const target = stepFocus(focusables, dir > 0 ? 1 : -1);
+    if (target && target.type === 'radio' && !target.checked) {
+      target.checked = true;
+      target.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+    return;
+  }
+  if (action.type === 'a') {
+    const active = document.activeElement;
+    if (!focusables.includes(active)) {
+      focusables[0].focus();
+      return;
+    }
+    if (active.type === 'radio') {
+      active.checked = true;
+      active.dispatchEvent(new Event('change', { bubbles: true }));
+    } else {
+      active.click();
+    }
+  }
+}
+
+function handleGamepadStamp(action) {
+  const buttons = [$('btn-again'), $('btn-review')].filter((b) => b && !b.hidden && !b.disabled);
+  if (action.type === 'b') {
+    $('btn-review').click();
+    return;
+  }
+  if (action.type === 'start') {
+    $('btn-again').click();
+    return;
+  }
+  if (action.type === 'a') {
+    const active = buttons.includes(document.activeElement) ? document.activeElement : $('btn-again');
+    active.click();
+    return;
+  }
+  if (action.type === 'move' || action.type === 'lb' || action.type === 'rb') {
+    const dir = action.type === 'lb' ? -1 : action.type === 'rb' ? 1 : (action.dx || action.dy);
+    if (dir) stepFocus(buttons, dir > 0 ? 1 : -1);
+  }
+}
+
+function handleGamepadBoard(action) {
+  if (action.type === 'move') {
+    gp.cursor = stepSquare(gp.cursor, action.dx, action.dy, game.flipped);
+    render();
+    return;
+  }
+  if (action.type === 'a') {
+    if (!canMove()) return;
+    const sq = gp.cursor;
+    const p = game.pos.board[sq];
+    const own = p && p >> 3 === game.pos.turn;
+    if (game.selected >= 0 && sq !== game.selected && tryMove(game.selected, sq)) return;
+    if (game.selected === sq) {
+      clearSelection();
+      render();
+      return;
+    }
+    if (own) {
+      select(sq);
+      render();
+      return;
+    }
+    clearSelection();
+    render();
+    return;
+  }
+  if (action.type === 'b') {
+    if (game.selected >= 0) {
+      clearSelection();
+      render();
+    }
+    return;
+  }
+  if (action.type === 'lb' || action.type === 'rb') {
+    if (!canMove()) return;
+    const dir = action.type === 'lb' ? -1 : 1;
+    const candidates = game.selected >= 0 && game.targets.length
+      ? sortSquaresVisual(game.targets.map((m) => moveTo(m)), game.flipped)
+      : sortSquaresVisual(game.pos.legalMoves().map((m) => moveFrom(m)), game.flipped);
+    const next = cycleSquare(candidates, gp.cursor, dir);
+    if (next >= 0) {
+      gp.cursor = next;
+      render();
+    }
+    return;
+  }
+  if (action.type === 'y') {
+    undo();
+    return;
+  }
+  if (action.type === 'x') {
+    $('btn-flip').click();
+    return;
+  }
+  if (action.type === 'start') {
+    openNewGame();
+  }
+}
+
+const gamepad = new GamepadController({
+  onAction(action) {
+    unlockAudioForGamepad();
+    const becameActive = !gp.active;
+    gp.active = true;
+
+    const openDialog = document.querySelector('dialog[open]');
+    if (openDialog) {
+      handleGamepadDialog(openDialog, action);
+      return;
+    }
+    if (!dom.promo.hidden) {
+      handleGamepadPromo(action);
+      return;
+    }
+    if (!dom.stamp.hidden) {
+      handleGamepadStamp(action);
+      return;
+    }
+    handleGamepadBoard(action);
+    if (becameActive) render();
+  },
+});
+
 // --- Boot ------------------------------------------------------------------
 
 // Picks up the saved game, or offers a new one.
@@ -1104,3 +1310,4 @@ window.addEventListener('hashchange', () => {
 });
 
 boot();
+gamepad.start();
