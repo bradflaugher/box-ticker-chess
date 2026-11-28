@@ -97,13 +97,39 @@ export function readDirection(pad, deadzone = DEFAULT_DEADZONE) {
   return { dx, dy };
 }
 
-export function firstConnectedGamepad(pads) {
-  if (!pads) return null;
+export function hasGamepadActivity(pad, deadzone = DEFAULT_DEADZONE) {
+  if (!pad || pad.connected === false) return false;
+  const { dx, dy } = readDirection(pad, deadzone);
+  if (dx !== 0 || dy !== 0) return true;
+  for (const [, index] of ACTION_BUTTONS) {
+    if (isButtonPressed(pad, index)) return true;
+  }
+  return false;
+}
+
+export function selectActiveGamepad(pads, activeIndex = -1, deadzone = DEFAULT_DEADZONE) {
+  if (!pads || !pads.length) return { pad: null, index: -1 };
+  const isConnected = (pad) => Boolean(pad && pad.connected !== false);
+  const current = activeIndex >= 0 && activeIndex < pads.length && isConnected(pads[activeIndex])
+    ? pads[activeIndex]
+    : null;
+
+  if (current && hasGamepadActivity(current, deadzone)) {
+    return { pad: current, index: activeIndex };
+  }
+
+  // Prefer any standard-mapped pad with live activity, then any connected pad with activity.
+  let fallbackIdx = -1;
   for (let i = 0; i < pads.length; i++) {
     const pad = pads[i];
-    if (pad && pad.connected !== false) return pad;
+    if (!hasGamepadActivity(pad, deadzone)) continue;
+    if (pad.mapping === 'standard' || pad.mapping === undefined) return { pad, index: i };
+    if (fallbackIdx < 0) fallbackIdx = i;
   }
-  return null;
+  if (fallbackIdx >= 0) return { pad: pads[fallbackIdx], index: fallbackIdx };
+
+  if (current) return { pad: current, index: activeIndex };
+  return { pad: null, index: -1 };
 }
 
 export class GamepadController {
@@ -128,6 +154,7 @@ export class GamepadController {
 
     this.rafId = 0;
     this.running = false;
+    this.activeIndex = -1;
     this.prevButtons = new Map();
     this.lastDx = 0;
     this.lastDy = 0;
@@ -142,10 +169,15 @@ export class GamepadController {
   }
 
   poll(pads = this.getGamepads(), timestamp = this.now()) {
-    const pad = firstConnectedGamepad(pads);
+    const { pad, index } = selectActiveGamepad(pads, this.activeIndex, this.deadzone);
     if (!pad) {
+      this.activeIndex = -1;
       this.reset();
       return [];
+    }
+    if (index !== this.activeIndex) {
+      this.activeIndex = index;
+      this.reset();
     }
 
     const actions = [];

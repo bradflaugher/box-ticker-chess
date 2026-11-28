@@ -119,6 +119,27 @@ test('GamepadController resets cleanly when disconnected', () => {
   assert.deepEqual(gp.poll([makePad({ pressed: [BUTTONS.B] })], 30), [{ type: 'b' }]);
 });
 
+test('GamepadController accepts input from whichever connected controller is active', () => {
+  const gp = new GamepadController();
+  const idle = makePad();
+
+  // Controller #1 is connected but idle; controller #2 sends input.
+  assert.deepEqual(gp.poll([idle, makePad({ pressed: [BUTTONS.A] })], 100), [{ type: 'a' }]);
+  assert.equal(gp.activeIndex, 1);
+
+  // Holding A on controller #2 does not repeat.
+  assert.deepEqual(gp.poll([idle, makePad({ pressed: [BUTTONS.A] })], 150), []);
+
+  // Releasing controller #2 and using controller #1 switches active controller cleanly.
+  assert.deepEqual(gp.poll([idle, idle], 200), []);
+  assert.deepEqual(gp.poll([makePad({ axes: [-0.8, 0] }), idle], 250), [{ type: 'move', dx: -1, dy: 0 }]);
+  assert.equal(gp.activeIndex, 0);
+
+  // Switching back to controller #2 via button press works even while controller #1 is idle.
+  assert.deepEqual(gp.poll([idle, makePad({ pressed: [BUTTONS.RB] })], 300), [{ type: 'rb' }]);
+  assert.equal(gp.activeIndex, 1);
+});
+
 test('GamepadController start/stop manages requestAnimationFrame loop', () => {
   const callbacks = [];
   let cancelled = null;

@@ -144,6 +144,7 @@ body {
 .squares {
   position: absolute;
   inset: 0;
+  z-index: 1;
   display: grid;
   grid-template: repeat(8, 1fr) / repeat(8, 1fr);
 }
@@ -205,7 +206,7 @@ body {
 .sq.dot::after { width: 28%; height: 28%; background: rgba(28, 43, 61, 0.3); }
 .sq.ring::after { width: 86%; height: 86%; border: calc(var(--board) / 130) solid rgba(28, 43, 61, 0.34); }
 
-.pieces { position: absolute; inset: 0; pointer-events: none; }
+.pieces { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 
 .piece {
   position: absolute;

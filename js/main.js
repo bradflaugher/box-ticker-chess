@@ -1063,22 +1063,23 @@ document.addEventListener('keydown', (e) => {
 
 // --- Gamepad controller ----------------------------------------------------
 
-let gpAudioUnlocked = false;
-function unlockAudioForGamepad() {
-  if (gpAudioUnlocked || !sound.enabled) return;
-  gpAudioUnlocked = true;
+function tryUnlockAudio() {
+  if (!sound.enabled || (sound.ctx && sound.ctx.state === 'running')) return;
   try {
     sound.context();
   } catch {
-    // Browser may still require another gesture; ignore safely.
+    // Browser requires a trusted user gesture; retry on next gesture.
   }
 }
 
 document.addEventListener('pointerdown', () => {
+  tryUnlockAudio();
   if (!gp.active) return;
   gp.active = false;
   for (const node of squareEls.values()) node.classList.remove('gp-cursor');
 }, true);
+
+document.addEventListener('keydown', tryUnlockAudio, true);
 
 function stepFocus(list, dir) {
   if (!list.length) return null;
@@ -1234,7 +1235,7 @@ function handleGamepadBoard(action) {
 
 const gamepad = new GamepadController({
   onAction(action) {
-    unlockAudioForGamepad();
+    tryUnlockAudio();
     const becameActive = !gp.active;
     gp.active = true;
 
