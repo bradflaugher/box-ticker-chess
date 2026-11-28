@@ -1,0 +1,29 @@
+{
+  "name": "Box-Ticker Chess",
+  "short_name": "Box-Ticker",
+  "description": "Chess with one extra clause: the first player to give three checks wins. Play the computer, a friend on the same screen, or a friend online.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#efe8d8",
+  "theme_color": "#efe8d8",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
