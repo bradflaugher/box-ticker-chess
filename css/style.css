@@ -677,3 +677,52 @@ legend span {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
+
+.dock-hint {
+  grid-column: 1 / -1;
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-soft, #5a5248);
+  text-align: center;
+  opacity: 0.9;
+  transition: opacity 420ms ease;
+}
+.dock-hint.is-dimmed { opacity: 0.42; }
+.dock-hint:hover { opacity: 0.96; }
+.dock-hint kbd { font: inherit; }
+.dock-hint .hint-sep { margin-inline: 4px; opacity: 0.65; }
+.dock-hint .hint-gp { display: none; }
+body.gamepad-active .dock-hint .hint-kb { display: none; }
+body.gamepad-active .dock-hint .hint-gp { display: inline; }
+.dock-hint kbd.gp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: -1px;
+  font: 800 10.5px/1 system-ui, -apple-system, sans-serif;
+  letter-spacing: 0.02em;
+  text-shadow: none;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 35%), inset 0 1px 0 rgb(255 255 255 / 28%);
+}
+.dock-hint kbd.gp-a, .dock-hint kbd.gp-b, .dock-hint kbd.gp-x, .dock-hint kbd.gp-y {
+  min-width: 18px;
+  height: 18px;
+  padding-inline: 3px;
+  border-radius: 999px;
+}
+.dock-hint kbd.gp-a { background: #107c10; color: #fff; border: 1px solid #35b935; }
+.dock-hint kbd.gp-b { background: #d13438; color: #fff; border: 1px solid #f06568; }
+.dock-hint kbd.gp-x { background: #0078d4; color: #fff; border: 1px solid #4ca8f5; }
+.dock-hint kbd.gp-y { background: #eab308; color: #18181b; border: 1px solid #fde047; }
+.dock-hint kbd.gp-pill {
+  height: 18px;
+  padding: 0 6px;
+  border-radius: 5px;
+  background: #23272f;
+  color: #f4f4f5;
+  border: 1px solid rgb(255 255 255 / 24%);
+}
+@media (max-width: 680px), (pointer: coarse), (orientation: landscape) and (max-height: 520px) {
+  .dock-hint { display: none; }
+}
