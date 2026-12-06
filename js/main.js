@@ -1086,25 +1086,27 @@ function setGamepadUi(active) {
   if (was !== active) wakeDockHint();
 }
 
-document.addEventListener('pointerdown', () => {
-  tryUnlockAudio();
+function deactivateGamepad() {
   setGamepadUi(false);
   if (!gp.active) return;
   gp.active = false;
   for (const node of squareEls.values()) node.classList.remove('gp-cursor');
+}
+
+document.addEventListener('pointerdown', () => {
+  tryUnlockAudio();
+  deactivateGamepad();
 }, true);
 
 document.addEventListener('keydown', () => {
   tryUnlockAudio();
-  setGamepadUi(false);
+  deactivateGamepad();
 }, true);
 
 window.addEventListener('gamepaddisconnected', () => {
   const pads = navigator.getGamepads?.() ?? [];
   if (![...pads].some((p) => p?.connected)) {
-    gp.active = false;
-    setGamepadUi(false);
-    for (const node of squareEls.values()) node.classList.remove('gp-cursor');
+    deactivateGamepad();
   }
 });
 

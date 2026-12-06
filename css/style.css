@@ -651,7 +651,7 @@ legend span {
   .desk {
     grid-template-columns: var(--board);
     grid-template-rows: none;
-    grid-template-areas: "top" "board" "bottom" "status" "tools" "record";
+    grid-template-areas: "top" "board" "bottom" "status" "tools" "hint" "record";
     gap: 10px;
     height: auto;
     padding: 12px 14px;
@@ -687,6 +687,9 @@ legend span {
   text-align: center;
   opacity: 0.9;
   transition: opacity 420ms ease;
+}
+@media (max-width: 860px) {
+  .dock-hint { grid-area: hint; }
 }
 .dock-hint.is-dimmed { opacity: 0.42; }
 .dock-hint:hover { opacity: 0.96; }
