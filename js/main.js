@@ -1072,14 +1072,41 @@ function tryUnlockAudio() {
   }
 }
 
+let dockHintTimer = null;
+function wakeDockHint() {
+  const el = $('dock-hint');
+  if (!el) return;
+  el.classList.remove('is-dimmed');
+  clearTimeout(dockHintTimer);
+  dockHintTimer = setTimeout(() => el.classList.add('is-dimmed'), 6000);
+}
+function setGamepadUi(active) {
+  const was = document.body.classList.contains('gamepad-active');
+  document.body.classList.toggle('gamepad-active', active);
+  if (was !== active) wakeDockHint();
+}
+
 document.addEventListener('pointerdown', () => {
   tryUnlockAudio();
+  setGamepadUi(false);
   if (!gp.active) return;
   gp.active = false;
   for (const node of squareEls.values()) node.classList.remove('gp-cursor');
 }, true);
 
-document.addEventListener('keydown', tryUnlockAudio, true);
+document.addEventListener('keydown', () => {
+  tryUnlockAudio();
+  setGamepadUi(false);
+}, true);
+
+window.addEventListener('gamepaddisconnected', () => {
+  const pads = navigator.getGamepads?.() ?? [];
+  if (![...pads].some((p) => p?.connected)) {
+    gp.active = false;
+    setGamepadUi(false);
+    for (const node of squareEls.values()) node.classList.remove('gp-cursor');
+  }
+});
 
 function stepFocus(list, dir) {
   if (!list.length) return null;
@@ -1238,6 +1265,7 @@ const gamepad = new GamepadController({
     tryUnlockAudio();
     const becameActive = !gp.active;
     gp.active = true;
+    setGamepadUi(true);
 
     const openDialog = document.querySelector('dialog[open]');
     if (openDialog) {
@@ -1312,3 +1340,4 @@ window.addEventListener('hashchange', () => {
 
 boot();
 gamepad.start();
+wakeDockHint();
